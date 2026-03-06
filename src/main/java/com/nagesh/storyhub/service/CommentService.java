@@ -1,0 +1,70 @@
+package com.nagesh.storyhub.service;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
+import com.nagesh.storyhub.dto.CommentRequest;
+import com.nagesh.storyhub.model.Comment;
+import com.nagesh.storyhub.model.Post;
+import com.nagesh.storyhub.model.UserModel;
+import com.nagesh.storyhub.repository.CommentRepository;
+import com.nagesh.storyhub.repository.PostRepository;
+import com.nagesh.storyhub.repository.UserRepository;
+
+
+@Service
+public class CommentService {
+
+	@Autowired
+	private CommentRepository commentRepository;
+	@Autowired
+	private PostRepository postRepository;
+	@Autowired
+	private UserRepository userRepository;
+
+	public Comment addComment(CommentRequest request) {
+
+		String email = SecurityContextHolder.getContext().getAuthentication().getName();
+
+		UserModel user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+
+		Post post = postRepository.findById(request.getPostId())
+				.orElseThrow(() -> new RuntimeException("Post not found"));
+
+		Comment parent = null;
+
+		if (request.getParentId() != null) {
+			parent = commentRepository.findById(request.getParentId())
+					.orElseThrow(() -> new RuntimeException("Parent comment not found"));
+		}
+
+		Comment comment = new Comment();
+
+		comment.setContent(request.getContent());
+		comment.setPost(post);
+		comment.setUser(user);
+		comment.setParent(parent);
+
+		return commentRepository.save(comment);
+	}
+
+	public List<Comment> getPostComments(Long postId) {
+
+		Post post = postRepository.findById(postId).orElseThrow(() -> new RuntimeException("Post not found"));
+
+		return commentRepository.findByPostAndParentIsNullAndDeletedFalse(post);
+	}
+
+	public void deleteComment(Long commentId) {
+
+		Comment comment = commentRepository.findById(commentId)
+				.orElseThrow(() -> new RuntimeException("Comment not found"));
+
+		comment.setDeleted(true);
+
+		commentRepository.save(comment);
+	}
+}
