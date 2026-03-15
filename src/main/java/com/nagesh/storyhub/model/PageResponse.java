@@ -19,13 +19,14 @@ public class PageResponse<T> {
                         int pageNumber,
                         int pageSize,
                         long totalElements,
-                        int totalPages) {
+                        int totalPages, List<String> coverImages) {
 
         this.content = content;
         this.pageNumber = pageNumber;
         this.pageSize = pageSize;
         this.totalElements = totalElements;
         this.totalPages = totalPages;
+        this.coverImages=coverImages;
     }
 
     // Getters & Setters
@@ -69,4 +70,15 @@ public class PageResponse<T> {
     public void setTotalPages(int totalPages) {
         this.totalPages = totalPages;
     }
+    private List<String> coverImages;
+
+	public List<String> getCoverImages() {
+		return coverImages;
+	}
+
+	public void setCoverImages(List<String> coverImages) {
+		this.coverImages = coverImages;
+	}
+
+	
 }

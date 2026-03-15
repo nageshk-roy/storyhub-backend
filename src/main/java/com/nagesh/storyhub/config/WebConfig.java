@@ -17,4 +17,11 @@ public class WebConfig implements WebMvcConfigurer {
 
 		registry.addInterceptor(rateLimitInterceptor).addPathPatterns("/api/**");
 	}
+	 @Override
+	    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+
+	        registry
+	            .addResourceHandler("/uploads/**")
+	            .addResourceLocations("file:uploads/");
+	    }
 }

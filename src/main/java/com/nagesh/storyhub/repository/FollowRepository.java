@@ -1,20 +1,23 @@
 package com.nagesh.storyhub.repository;
 
-
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import com.nagesh.storyhub.model.Follow;
 import com.nagesh.storyhub.model.UserModel;
-@Repository
+
 public interface FollowRepository extends JpaRepository<Follow, Long> {
 
-    Optional<Follow> findByFollowerAndFollowing(UserModel follower, UserModel following);
+    Optional<Follow> findByFollowerAndCreator(UserModel follower, UserModel creator);
 
-    long countByFollowing(UserModel following);
+    long countByCreator(UserModel creator);
 
-    long countByFollower(UserModel follower);
+	long countByFollower(UserModel user);
+	
+	List<Follow> findByFollower(UserModel follower);
+
+	
 
 }

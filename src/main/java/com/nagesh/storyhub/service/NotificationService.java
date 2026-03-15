@@ -1,52 +1,46 @@
 package com.nagesh.storyhub.service;
 
-
 import java.util.List;
 
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.nagesh.storyhub.model.Notification;
 import com.nagesh.storyhub.model.UserModel;
 import com.nagesh.storyhub.repository.NotificationRepository;
-import com.nagesh.storyhub.repository.UserRepository;
 
 @Service
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
 
-    public NotificationService(NotificationRepository notificationRepository,
-                               UserRepository userRepository) {
+    public NotificationService(NotificationRepository notificationRepository) {
         this.notificationRepository = notificationRepository;
-        this.userRepository = userRepository;
     }
 
-    public void createNotification(UserModel receiver, String message) {
+    public void createNotification(UserModel user, String message) {
 
-        Notification notification = new Notification(message, receiver);
+        Notification notification = new Notification();
+
+        notification.setRecipient(user);
+        notification.setMessage(message);
+        notification.setRead(false);
 
         notificationRepository.save(notification);
     }
 
-    public List<Notification> getUserNotifications() {
+    public List<Notification> getUserNotifications(UserModel user) {
 
-        String email = SecurityContextHolder.getContext()
-                .getAuthentication().getName();
+        return notificationRepository.findByRecipientOrderByIdDesc(user);
 
-        UserModel user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        return notificationRepository.findByReceiverOrderByCreatedAtDesc(user);
     }
 
-    public void markAsRead(Long notificationId) {
+    public void markAsRead(Long id) {
 
-        Notification notification = notificationRepository.findById(notificationId)
+        Notification notification = notificationRepository
+                .findById(id)
                 .orElseThrow(() -> new RuntimeException("Notification not found"));
 
-        notification.setReadStatus(true);
+        notification.setRead(true);
 
         notificationRepository.save(notification);
     }

@@ -1,17 +1,14 @@
 package com.nagesh.storyhub.controller;
 
-
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
 import com.nagesh.storyhub.model.ApiResponse;
 import com.nagesh.storyhub.model.Notification;
+import com.nagesh.storyhub.model.UserModel;
 import com.nagesh.storyhub.service.NotificationService;
 
 @RestController
@@ -25,15 +22,17 @@ public class NotificationController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<Notification>>> getNotifications() {
+    public ResponseEntity<ApiResponse<List<Notification>>> getNotifications(
+            @AuthenticationPrincipal UserModel user
+    ) {
 
-        List<Notification> notifications = notificationService.getUserNotifications();
+        List<Notification> notifications = notificationService.getUserNotifications(user);
 
         return ResponseEntity.ok(ApiResponse.success(notifications));
     }
 
     @PutMapping("/{id}/read")
-    public ResponseEntity<ApiResponse<String>> markAsRead(@PathVariable("id") Long id) {
+    public ResponseEntity<ApiResponse<String>> markAsRead(@PathVariable Long id) {
 
         notificationService.markAsRead(id);
 

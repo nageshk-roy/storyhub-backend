@@ -11,6 +11,6 @@ import com.nagesh.storyhub.model.UserModel;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-    List<Notification> findByReceiverOrderByCreatedAtDesc(UserModel receiver);
+    List<Notification> findByRecipientOrderByIdDesc(UserModel recipient);
 
 }

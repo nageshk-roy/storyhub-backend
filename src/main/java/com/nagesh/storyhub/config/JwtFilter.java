@@ -1,6 +1,5 @@
 package com.nagesh.storyhub.config;
 
-
 import java.io.IOException;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,57 +18,56 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Component
-
 public class JwtFilter extends OncePerRequestFilter {
 
 	@Autowired
-    private  JwtUtil jwtUtil;
+	private JwtUtil jwtUtil;
+
 	@Autowired
-    private  CustomUserDetailsService userDetailsService;
+	private CustomUserDetailsService userDetailsService;
 
-    @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain)
-            throws ServletException, IOException {
-    	 String path = request.getRequestURI();
+	@Override
+	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+			throws ServletException, IOException {
 
-    	    // Skip authentication for public APIs
-    	    if (path.startsWith("/api/auth")
-    	            || path.startsWith("/h2-console")
-    	            || path.startsWith("/api/files")) {
+		String path = request.getRequestURI();
 
-    	        filterChain.doFilter(request, response);
-    	        return;
-    	    }
-        final String authHeader = request.getHeader("Authorization");
-        String jwt = null;
-        String username = null;
+		// Skip authentication for public APIs
+		if (path.startsWith("/api/auth") || path.startsWith("/h2-console") || path.startsWith("/api/files")) {
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            jwt = authHeader.substring(7);
-            username = jwtUtil.extractUsername(jwt);
-            System.out.println("username::::In JwtFilter:::::::"+username);
-        }
+			filterChain.doFilter(request, response);
+			return;
+		}
 
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+		final String authHeader = request.getHeader("Authorization");
 
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+		String jwt = null;
+		String username = null;
 
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
-                    );
+		if (authHeader != null && authHeader.startsWith("Bearer ")) {
 
-            authToken.setDetails(
-                    new WebAuthenticationDetailsSource().buildDetails(request)
-            );
+			jwt = authHeader.substring(7);
 
-            SecurityContextHolder.getContext().setAuthentication(authToken);
-        }
+			try {
+				username = jwtUtil.extractUsername(jwt);
+				System.out.println("username::::In JwtFilter:::::::" + username);
+			} catch (Exception e) {
+				System.out.println("Invalid JWT token");
+			}
+		}
 
-        filterChain.doFilter(request, response);
-    }
+		if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+
+			UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+
+			UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails, null,
+					userDetails.getAuthorities());
+
+			authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+			SecurityContextHolder.getContext().setAuthentication(authToken);
+		}
+
+		filterChain.doFilter(request, response);
+	}
 }

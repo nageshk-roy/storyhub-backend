@@ -13,109 +13,153 @@ import com.nagesh.storyhub.dto.PostRequest;
 import com.nagesh.storyhub.model.PageResponse;
 import com.nagesh.storyhub.model.Post;
 import com.nagesh.storyhub.model.UserModel;
+import com.nagesh.storyhub.model.Follow;
 import com.nagesh.storyhub.repository.PostRepository;
 import com.nagesh.storyhub.repository.UserRepository;
+import com.nagesh.storyhub.repository.FollowRepository;
 
 @Service
 public class PostService {
 
-	private final UserRepository userRepository;
-	private final PostRepository postRepository;
+    private final UserRepository userRepository;
+    private final PostRepository postRepository;
+    private final FollowRepository followRepository;
 
-	public PostService(UserRepository userRepository, PostRepository postRepository) {
-		this.userRepository = userRepository;
-		this.postRepository = postRepository;
-	}
+    public PostService(UserRepository userRepository,
+                       PostRepository postRepository,
+                       FollowRepository followRepository) {
+        this.userRepository = userRepository;
+        this.postRepository = postRepository;
+        this.followRepository = followRepository;
+    }
 
-	public Post createPost(PostRequest request) {
+    public Post createPost(PostRequest request) {
 
-		String email = SecurityContextHolder.getContext().getAuthentication().getName();
-		System.out.println("PostService::::" + email);
-		UserModel author = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
-		/*
-		 * UserModel author = new UserModel(); author.setPassword("N@gesh@roy06");
-		 * author.setName("Dummy User"); author.setEmail("dummy@gmail.com");
-		 * author.setRole(Role.USER); author = userRepository.save(author);
-		 */
-		Post post = new Post();
-		post.setAuthor(author);
-		post.setTitle(request.getTitle());
-		post.setContent(request.getContent());
-		post.setStatus(request.getStatus());
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
 
-		return postRepository.save(post);
-	}
+        UserModel author = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-	public PageResponse<Post> getPublishedPosts(int page, int size, String sortBy) {
+        Post post = new Post();
+        post.setAuthor(author);
+        post.setTitle(request.getTitle());
+        post.setContent(request.getContent());
+        post.setStatus(request.getStatus());
 
-		Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy).descending());
+        return postRepository.save(post);
+    }
 
-		Page<Post> postPage = postRepository.findByStatusAndDeletedFalse("PUBLISHED", pageable);
+    public PageResponse<Post> getPublishedPosts(int page, int size, String sortBy) {
 
-		return new PageResponse<>(postPage.getContent(), postPage.getNumber(), postPage.getSize(),
-				postPage.getTotalElements(), postPage.getTotalPages());
-	}
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy).descending());
 
-	public PageResponse<Post> searchPosts(String keyword, int page, int size, String sortBy) {
+        Page<Post> postPage = postRepository.findByStatusAndDeletedFalse("PUBLISHED", pageable);
 
-		Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy).descending());
+        List<String> coverImages = postPage.getContent()
+                .stream()
+                .map(Post::getCoverImage)
+                .toList();
 
-		Page<Post> postPage = postRepository.searchPosts(keyword, pageable);
+        return new PageResponse<>(
+                postPage.getContent(),
+                postPage.getNumber(),
+                postPage.getSize(),
+                postPage.getTotalElements(),
+                postPage.getTotalPages(),
+                coverImages
+        );
+    }
 
-		return new PageResponse<>(postPage.getContent(), postPage.getNumber(), postPage.getSize(),
-				postPage.getTotalElements(), postPage.getTotalPages());
-	}
+    public PageResponse<Post> searchPosts(String keyword, int page, int size, String sortBy) {
 
-	public void deletePost(Long id) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy).descending());
 
-		Post post = postRepository.findById(id).orElseThrow(() -> new RuntimeException("Post not found"));
+        Page<Post> postPage = postRepository.searchPosts(keyword, pageable);
+        List<String> coverImages = postPage.getContent()
+                .stream()
+                .map(Post::getCoverImage)
+                .toList();
 
-		post.setDeleted(true);
+        return new PageResponse<>(
+                postPage.getContent(),
+                postPage.getNumber(),
+                postPage.getSize(),
+                postPage.getTotalElements(),
+                postPage.getTotalPages(),
+                coverImages
+        );
+    }
 
-		postRepository.save(post);
-	}
+    public void deletePost(Long id) {
 
-	public void restorePost(Long id) {
+        Post post = postRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
 
-		Post post = postRepository.findById(id).orElseThrow(() -> new RuntimeException("Post not found"));
+        post.setDeleted(true);
 
-		post.setDeleted(false);
+        postRepository.save(post);
+    }
 
-		postRepository.save(post);
-	}
+    public void restorePost(Long id) {
 
-	public Post createPost(PostRequest request, String imageName) {
+        Post post = postRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
 
-		String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        post.setDeleted(false);
 
-		UserModel author = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+        postRepository.save(post);
+    }
 
-		Post post = new Post();
-		post.setTitle(request.getTitle());
-		post.setContent(request.getContent());
-		post.setStatus(request.getStatus());
-		post.setCoverImage(imageName);
-		post.setAuthor(author);
+    public Post getPostInfo(Long id) {
 
-		return postRepository.save(post);
-	}
+        return postRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+    }
 
-	public Post getPostById(Long id) {
+    public Post createPost(PostRequest request, String imageName) {
 
-		Post post = postRepository.findById(id).orElseThrow(() -> new RuntimeException("Post not found"));
+        Post post = new Post();
+        String email = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserModel user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        post.setTitle(request.getTitle());
+        post.setContent(request.getContent());
+        post.setStatus(request.getStatus());
+        post.setAuthor(user);
+        if(imageName != null){
+            post.setCoverImage("/uploads/" + imageName);
+        }
 
-		// increase view count
-		post.setViews(post.getViews() + 1);
+        return postRepository.save(post);
+    }
+    public Post getPostById(Long id) {
 
-		postRepository.save(post);
+        return postRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+    }
 
-		return post;
-	}
+    public List<Post> getTrendingPosts() {
 
-	public List<Post> getTrendingPosts() {
+        return postRepository.findTop10ByDeletedFalseOrderByViewsDesc();
+    }
 
-		Pageable pageable = PageRequest.of(0, 10);
+    public List<Post> getFollowingPosts() {
 
-		return postRepository.findTrendingPosts(pageable);
-	}
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        UserModel user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        List<Follow> follows = followRepository.findByFollower(user);
+
+        List<UserModel> creators = follows
+                .stream()
+                .map(Follow::getCreator)
+                .toList();
+
+        return postRepository.findByAuthorIn(creators);
+    }
 }

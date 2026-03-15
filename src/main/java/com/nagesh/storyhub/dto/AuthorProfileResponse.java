@@ -3,8 +3,6 @@ package com.nagesh.storyhub.dto;
 
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 public class AuthorProfileResponse {
 
     private Long userId;
@@ -16,7 +14,7 @@ public class AuthorProfileResponse {
     private long following;
     private long totalLikes;
 
-    @JsonIgnore
+    
     private List<PostSummary> posts;
 
     public AuthorProfileResponse() {}

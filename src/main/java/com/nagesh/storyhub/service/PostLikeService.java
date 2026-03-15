@@ -1,6 +1,7 @@
 package com.nagesh.storyhub.service;
 
-
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,17 +19,20 @@ import com.nagesh.storyhub.repository.UserRepository;
 @Service
 public class PostLikeService {
 
-	@Autowired
-    private  PostLikeRepository likeRepository;
-	@Autowired
-    private  PostRepository postRepository;
     @Autowired
-    private  UserRepository userRepository;
+    private PostLikeRepository likeRepository;
+
+    @Autowired
+    private PostRepository postRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Transactional
-    public boolean toggleLike(Long postId) {
+    public Map<String, Object> toggleLike(Long postId) {
 
-        String email = SecurityContextHolder.getContext()
+        String email = SecurityContextHolder
+                .getContext()
                 .getAuthentication()
                 .getName();
 
@@ -40,18 +44,32 @@ public class PostLikeService {
 
         Optional<PostLike> existingLike = likeRepository.findByUserAndPost(user, post);
 
+        boolean liked;
+
         if (existingLike.isPresent()) {
+
             likeRepository.delete(existingLike.get());
-            return false; // Unlike
+
+            liked = false;
+
+        } else {
+
+            PostLike like = new PostLike();
+            like.setUser(user);
+            like.setPost(post);
+
+            likeRepository.save(like);
+
+            liked = true;
         }
 
-        PostLike like = new PostLike();
-        like.setUser(user);
-        like.setPost(post);
+        long totalLikes = likeRepository.countByPost(post);
 
-        likeRepository.save(like);
+        Map<String, Object> response = new HashMap<>();
+        response.put("liked", liked);
+        response.put("likes", totalLikes);
 
-        return true; // Liked
+        return response;
     }
 
     public long getLikeCount(Long postId) {

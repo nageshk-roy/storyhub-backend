@@ -1,5 +1,9 @@
 package com.nagesh.storyhub.service;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -10,52 +14,53 @@ import com.nagesh.storyhub.repository.FollowRepository;
 import com.nagesh.storyhub.repository.UserRepository;
 
 @Service
-
 public class FollowService {
 
-	@Autowired
-	private FollowRepository followRepository;
-	@Autowired
-	private UserRepository userRepository;
+    @Autowired
+    private FollowRepository followRepository;
 
-	public void toggleFollow(Long userId) {
+    @Autowired
+    private UserRepository userRepository;
 
-		String email = SecurityContextHolder.getContext().getAuthentication().getName();
+    public Map<String,Object> toggleFollow(Long creatorId) {
 
-		UserModel follower = userRepository.findByEmail(email)
-				.orElseThrow(() -> new RuntimeException("User not found"));
+        String email = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName();
 
-		UserModel following = userRepository.findById(userId)
-				.orElseThrow(() -> new RuntimeException("Author not found"));
+        UserModel follower = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-		if (follower.getId().equals(following.getId())) {
-			throw new RuntimeException("You cannot follow yourself");
-		}
+        UserModel creator = userRepository.findById(creatorId)
+                .orElseThrow(() -> new RuntimeException("Creator not found"));
 
-		var existing = followRepository.findByFollowerAndFollowing(follower, following);
+        Optional<Follow> existing = followRepository
+                .findByFollowerAndCreator(follower, creator);
 
-		if (existing.isPresent()) {
-			followRepository.delete(existing.get()); // unfollow
-		} else {
-			Follow follow = new Follow();
-			follow.setFollower(follower);
-			follow.setFollowing(following);
+        boolean following;
 
-			followRepository.save(follow);
-		}
-	}
+        if(existing.isPresent()){
 
-	public long getFollowers(Long userId) {
+            followRepository.delete(existing.get());
+            following = false;
 
-		UserModel user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        }else{
 
-		return followRepository.countByFollowing(user);
-	}
+            Follow follow = new Follow();
+            follow.setFollower(follower);
+            follow.setCreator(creator);
 
-	public long getFollowing(Long userId) {
+            followRepository.save(follow);
+            following = true;
+        }
 
-		UserModel user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        long followers = followRepository.countByCreator(creator);
 
-		return followRepository.countByFollower(user);
-	}
+        Map<String,Object> response = new HashMap<>();
+
+        response.put("following", following);
+        response.put("followers", followers);
+
+        return response;
+    }
 }

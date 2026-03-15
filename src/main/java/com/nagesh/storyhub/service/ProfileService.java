@@ -17,49 +17,67 @@ import com.nagesh.storyhub.repository.UserRepository;
 @Service
 public class ProfileService {
 
-	private final UserRepository userRepository;
-	private final PostRepository postRepository;
-	private final FollowRepository followRepository;
-	private final PostLikeRepository likeRepository;
+    private final UserRepository userRepository;
+    private final PostRepository postRepository;
+    private final FollowRepository followRepository;
+    private final PostLikeRepository likeRepository;
 
-	public ProfileService(UserRepository userRepository, PostRepository postRepository,
-			FollowRepository followRepository, PostLikeRepository likeRepository) {
-		this.userRepository = userRepository;
-		this.postRepository = postRepository;
-		this.followRepository = followRepository;
-		this.likeRepository = likeRepository;
-	}
+    public ProfileService(UserRepository userRepository,
+                          PostRepository postRepository,
+                          FollowRepository followRepository,
+                          PostLikeRepository likeRepository) {
+        this.userRepository = userRepository;
+        this.postRepository = postRepository;
+        this.followRepository = followRepository;
+        this.likeRepository = likeRepository;
+    }
 
-	public AuthorProfileResponse getAuthorProfile(Long userId) {
+    public AuthorProfileResponse getAuthorProfile(Long userId) {
 
-		UserModel user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        UserModel user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-		List<Post> posts = postRepository.findByAuthor(user);
+        // Get user posts
+        List<Post> posts = postRepository.findByAuthorAndDeletedFalse(user);
 
-		long followers = followRepository.countByFollowing(user);
-		long following = followRepository.countByFollower(user);
+        // Followers count
+        long followers = followRepository.countByCreator(user);
 
-		long totalLikes = 0;
+        // Following count
+        long following = followRepository.countByFollower(user);
 
-		List<PostSummary> summaries = new ArrayList<>();
+        long totalLikes = 0;
 
-		for (Post post : posts) {
+        List<PostSummary> summaries = new ArrayList<>();
 
-			totalLikes += likeRepository.countByPost(post);
+        for (Post post : posts) {
 
-			summaries.add(new PostSummary(post.getId(), post.getTitle(), post.getViews()));
-		}
+            long postLikes = likeRepository.countByPost(post);
 
-		AuthorProfileResponse response = new AuthorProfileResponse();
+            totalLikes += postLikes;
 
-		response.setUserId(user.getId());
-		response.setName(user.getName());
-		response.setEmail(user.getEmail());
-		response.setFollowers(followers);
-		response.setFollowing(following);
-		response.setTotalLikes(totalLikes);
-		response.setPosts(summaries);
+            summaries.add(
+                    new PostSummary(
+                            post.getId(),
+                            post.getTitle(),
+                            post.getCoverImage(),
+                            user.getId(),
+                            user.getName(),
+                            post.getViews()
+                    )
+            );
+        }
+        AuthorProfileResponse response = new AuthorProfileResponse();
 
-		return response;
-	}
+        response.setUserId(user.getId());
+        response.setName(user.getName());
+        response.setEmail(user.getEmail());
+        response.setBio(null);
+        response.setFollowers(followers);
+        response.setFollowing(following);
+        response.setTotalLikes(totalLikes);
+        response.setPosts(summaries);
+
+        return response;
+    }
 }

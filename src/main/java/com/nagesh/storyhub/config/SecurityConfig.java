@@ -29,51 +29,46 @@ public class SecurityConfig {
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
 
-	    httpSecurity
-	        .csrf(csrf -> csrf.disable())
-	        .headers(headers -> headers.frameOptions(frame -> frame.disable()))
+		httpSecurity.cors(cors -> {
+		}).csrf(csrf -> csrf.disable()).headers(headers -> headers.frameOptions(frame -> frame.disable()))
 
-	        .authorizeHttpRequests(auth -> auth
+				.authorizeHttpRequests(auth -> auth
 
-	                // Public endpoints
-	                .requestMatchers(
-	                        "/api/auth/**",
-	                        "/h2-console/**",
-	                        "/api/files/**",
-	                        "/swagger-ui/**",
-	                        "/v3/api-docs/**",
-	                        "/swagger-ui.html"
-	                ).permitAll()
+						// Public endpoints
+						.requestMatchers("/api/auth/**", "/h2-console/**", "/api/files/**", "/swagger-ui/**",
+								"/v3/api-docs/**", "/swagger-ui.html", "/uploads/**")
+						.permitAll()
 
-	                // Admin endpoints
-	                .requestMatchers("/api/admin/**")
-	                .hasRole("ADMIN")
+						// Allow preflight CORS requests
+						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+						// Allow public read access to posts
+						.requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
 
-	                // Post creation
-	                .requestMatchers(HttpMethod.POST, "/api/posts/**")
-	                .hasAnyRole("WRITER", "ADMIN")
+						// Admin endpoints
+						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-	                // All other requests require authentication
-	                .anyRequest().authenticated()
-	        )
+						// Post creation (secured)
+						.requestMatchers(HttpMethod.POST, "/api/posts/**").hasAnyRole("WRITER", "ADMIN")
+						
+						
 
-	        .sessionManagement(session ->
-	                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-	        )
+						// All other requests require authentication
+						.anyRequest().authenticated())
 
-	        .addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class);
+				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-	    return httpSecurity.build();
+				.addFilterBefore(jwtfilter, UsernamePasswordAuthenticationFilter.class);
+
+		return httpSecurity.build();
 	}
 
-	 @Bean
-	    public PasswordEncoder passwordEncoder() {
-	        return new BCryptPasswordEncoder();
-	    }
+	@Bean
+	public PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
 
-	    @Bean
-	    public AuthenticationManager authenticationManager(
-	            AuthenticationConfiguration config) throws Exception {
-	        return config.getAuthenticationManager();
-	    }
+	@Bean
+	public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+		return config.getAuthenticationManager();
+	}
 }

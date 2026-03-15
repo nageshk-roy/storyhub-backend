@@ -119,5 +119,14 @@ public class Post extends BaseEntity {
 	public void setTags(List<Tag> tags) {
 		this.tags = tags;
 	}
+	private int likes = 0;
+
+	public int getLikes() {
+	    return likes;
+	}
+
+	public void setLikes(int likes) {
+	    this.likes = likes;
+	}
 	
 }

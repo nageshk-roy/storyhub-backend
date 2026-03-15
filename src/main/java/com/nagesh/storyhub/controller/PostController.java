@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,10 +35,35 @@ public class PostController {
 	@Autowired
 	private FileStorageService fileStorageService;
 
-	@PostMapping("/create")
-	public ResponseEntity<ApiResponse<Post>> create(@RequestBody PostRequest request) {
-		Post post = postService.createPost(request);
-		return ResponseEntity.ok(ApiResponse.success(post));
+	@PostMapping(value = "/create", consumes = "multipart/form-data")
+	//@PreAuthorize("hasRole('USER')")
+	public ResponseEntity<ApiResponse<Post>> createPost(
+	        @RequestParam String title,
+	        @RequestParam String content,
+	        @RequestParam(defaultValue = "PUBLISHED") String status,
+	        @RequestParam(required = false) MultipartFile image
+	) {
+
+	    String imageName = null;
+
+	    if (image != null && !image.isEmpty()) {
+	        imageName = fileStorageService.storeFile(image);
+	    }
+
+	    PostRequest request = new PostRequest();
+	    request.setTitle(title);
+	    request.setContent(content);
+	    request.setStatus(status);
+	    Post post = postService.createPost(request, imageName);
+
+	    return ResponseEntity.ok(ApiResponse.success(post));
+	}
+	@GetMapping("/{id}")
+	public ResponseEntity<ApiResponse<Post>> getPostById(@PathVariable Long id) {
+
+	    Post post = postService.getPostById(id);
+
+	    return ResponseEntity.ok(ApiResponse.success(post));
 	}
 
 	@GetMapping
@@ -75,7 +99,7 @@ public class PostController {
 		return ResponseEntity.ok(ApiResponse.success("Post restored"));
 	}
 
-	@PostMapping(value = "/create", consumes = "multipart/form-data")
+	@PostMapping(value = "/createNew", consumes = "multipart/form-data")
 	public ResponseEntity<ApiResponse<Post>> create(@RequestParam String title, @RequestParam String content,
 			@RequestParam String status, @RequestParam(required = false) MultipartFile image) {
 
@@ -100,5 +124,12 @@ public class PostController {
 	    List<Post> posts = postService.getTrendingPosts();
 
 	    return ResponseEntity.ok(ApiResponse.success(posts));
+	}
+	@GetMapping("/following")
+	public ResponseEntity<?> getFollowingPosts() {
+
+	    return ResponseEntity.ok(
+	            postService.getFollowingPosts()
+	    );
 	}
 }
