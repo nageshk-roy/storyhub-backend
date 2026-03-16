@@ -64,6 +64,7 @@ public class AuthService {
 	@Transactional
 	public AuthResponse login(LoginRequest request) {
 		System.out.println("email::::::::::"+request.getEmail());
+		System.out.println("Password::::::::::"+request.getPassword());
 		authenticationManager
 				.authenticate(new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
 		System.out.println("password::::::::::"+request.getEmail());
